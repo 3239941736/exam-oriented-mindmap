@@ -126,10 +126,113 @@ python verify.py     # 必须两次运行输出逐字节一致，且全部 PASS
 
 ## 复用方式
 
-- `examples/` 下是汽车理论那一套的参考实现（render.py / mindmap.py / verify.py），
-  改 `KB`/`OUT` 路径即可用于新科目
+- `examples/` 下是参考实现（render.py / mindmap.py / study.py / verify.py / questions.py / mindmap_pdf.py 等），
+  默认读 `examples/kb/` 与 `examples/输出/`，换科目只需替换 kb 数据或传 `--kb`/`--out`
 - 章节数、知识点数不设上限；例题按「考试会不会考」取舍，不硬凑
 - 输出目录建议：`<科目>_学习资料/输出/`，并按全局规则第 12.1 条在来源文件夹留 `_复习产出/` 副本
+
+
+## v1.1.0 新增能力（实测可用）
+
+### 1. 公式与符号表渲染（`mindmap.py`）
+
+- 公式用 `latex2mathml` 转 MathML 离线渲染，不再显示成 LaTeX 源码
+- 每个公式下面自动生成一行「符号：符号＝含义（单位）」；符号表来自 `detail.json` 的 `symbols`
+- 计算题另配**通用解法块**（`kb/calc_template.json`）：`{章节: {idea, steps[], template}}`，
+  渲染为「思路 / 步骤 / 答题模板」三段，插在该章例题之前
+- 校验：`verify.py` 会断言「有 formula 的符号表 ≥2 项」「页面符号行数 ≥ 数据条数」
+
+### 2. 图解：自绘曲线 + 教材原页（`kb/figures.json`）
+
+```json
+{"1.4.1": {"figs": [
+   {"file": "图1_驱动力平衡图", "kind": "curve", "cap": "交点即最高车速", "source": "教材第 1 章"},
+   {"file": "教材页/P21_图1-2.jpg", "kind": "scan", "cap": "教材原页", "source": "教材 P21"}]}}
+```
+
+- `kind: curve` 指 `输出/图/<name>.svg`（由 `figures_mpl.py` 按规格生成）
+- `kind: scan` 指教材扫描页（**整页导出、不裁切**，避免带正文或切掉图）；以 base64 内联进 HTML，
+  保证单个 HTML 自包含、打印成 PDF 不丢图
+- 插图按知识点插入（不是章节开头），图注写「图题 ｜ 出处」
+
+### 3. 一条命令出 PDF（`mindmap_pdf.py`）
+
+```bash
+python mindmap_pdf.py --html 输出/08_知识体系导图.html --pdf 输出/08_知识体系导图.pdf \
+  --copy-to "<交付目录>" --copy-to "<_复习产出目录>"
+```
+
+- 自动把 `<details>` 全部展开 + 注入打印主题（暗色 HTML 转白底不花屏）
+- 调用 Edge/Chromium headless 打印 A4
+- 副本同步带**占用重试**与**同路径跳过**（源=目标时直接跳过，这个坑踩过两次）
+
+### 4. 知识点基础题库（`questions.py`）
+
+从 kb 直接生成四类题，每知识点 2 题：
+
+| 题型 | 出法 | 答案来源 |
+|---|---|---|
+| 名词解释 | 术语类标题 | `detail.def` |
+| 公式默写 | 有 `formula` 的点 | 公式（MathML）+ 符号表 |
+| 易错辨析 | 有 `pitfall` 的点 | 「常见错误 + 正确表述」 |
+| 要点简答 | 动作/列表类标题（求/计算/三种…） | `def` 或 `point.body` |
+
+**答案逐段取自知识库原文，不改写**；公式题在答案里保留 `data-tex` 隐藏属性，供关卡溯源。
+
+### 5. 总关卡（`knowledge_gate.py`）
+
+```bash
+python knowledge_gate.py --project . --kb kb --deliver <交付目录> --review <副本目录> --selftest
+```
+
+断言四组：题库溯源（逐段 + 符号逐项 + 公式 data-tex）、导图结构、公式渲染（可见文本不得残留 LaTeX）、
+多副本哈希一致。`--selftest` 投喂坏样本自证关卡有效。
+
+### 6. 多副本同步（`sync_outputs.py`）
+
+```bash
+python sync_outputs.py --src 输出 --dest <交付目录> --dest <_复习产出>
+```
+
+逐文件 sha256 比对，差异非 0 退出码 1；占用重试；`--skip` 排除中间件（如 `_打印版.html`）。
+
+### 7. 图片检查缓存（`img_cache.py`）
+
+配合「已读图片不重复全量扫描」的做法：按 sha256 判定哪些图必须重看、哪些可复用结论。
+
+```bash
+python img_cache.py --need 输出/图 --sample 3      # 列出必看 + 随机抽样
+python img_cache.py --record <图> --verdict ok     # 写回结论
+```
+
+## 依赖
+
+```bash
+pip install pymupdf pillow matplotlib latex2mathml
+```
+
+- `pymupdf`：读 PDF、导出教材页、校验 PDF
+- `matplotlib`：`figures_mpl.py` 画 SVG 曲线
+- `latex2mathml`：公式转 MathML（缺失时自动退回纯文本）
+- 浏览器：Edge / Chrome / Chromium（`mindmap_pdf.py` 用，可用 `--edge` 指定）
+
+## 快速开始（用自带 demo 数据跑通）
+
+```bash
+cd examples
+python questions.py --kb kb_demo --out 输出 --title 示例
+python sync_outputs.py --src 输出 --dest 交付
+python knowledge_gate.py --project . --kb kb_demo --deliver 交付 --selftest
+python figures_mpl.py --out 输出/图          # 按 figures.demo.json 生成 SVG
+python mindmap_pdf.py --html 输出/09_知识点基础题.html --pdf 输出/demo.pdf
+```
+
+`kb_demo/` 是 1 章 3 个知识点的中性示例，用来说明字段与流程，不含任何学科内容。
+
+## 版本记录
+
+- v1.1.0（本版）：新增公式 MathML + 符号表、计算题模板、图解与教材页、PDF 流水线、基础题库、总关卡、多副本同步、图片缓存
+- v1.0.0：四层内容规范 + 骨架渲染 + 自检关卡
 
 ## 常见坑
 

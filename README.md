@@ -64,3 +64,26 @@ skills/knowledge-mindmap/
 
 MIT，见 [LICENSE](LICENSE)。
 
+## 它能产出什么（v1.1.0）
+
+| 产物 | 说明 |
+|---|---|
+| `08_知识体系导图.html` / `.pdf` | 主交付：共享参数 + 章节骨架 + 知识点四层（定义/公式符号/通俗/例题）+ 内嵌插图 |
+| `09_知识点基础题.html` / `.pdf` | 名词解释 / 公式默写 / 易错辨析 / 要点简答，答案点击展开，100% 取自知识库 |
+| `01_知识点总纲.md` 等 | 总纲、考频页、骨架图、背诵手册、填空卡 |
+| `10_复习计划.md` / `11_闭卷自测.html` | 间隔复习表 + 闭卷自测（含跨章交错卷） |
+
+## 一条命令跑通
+
+```bash
+pip install pymupdf pillow matplotlib latex2mathml
+cd skills/knowledge-mindmap/examples
+python questions.py --kb kb_demo --out 输出 --title 示例
+python knowledge_gate.py --project . --kb kb_demo --deliver 输出 --selftest
+python mindmap_pdf.py --html 输出/09_知识点基础题.html --pdf 输出/demo.pdf
+```
+
+## 质量关卡
+
+- `verify.py`：定义齐全、符号表齐全、通俗三层齐全、共享参数 ≥8、例题完整、无乱码（两次运行逐字节一致）
+- `knowledge_gate.py`：题库逐段溯源、导图结构、公式渲染、多副本哈希一致，带 `--selftest` 自证

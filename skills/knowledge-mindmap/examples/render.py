@@ -171,13 +171,12 @@ def head(title, sub):
 
 
 def foot(extra=""):
-    return ("<div class=\"footer\">%s 生成于 DSH · 资料来源：E:\\BaiduNetdiskDownload 课程笔记 + "
-            "E:\\BaiDu\\00_整理 课件与真题</div></div><script>%s</script></body></html>"
-            % (extra, JS))
+    return ("<div class=\"footer\">%s 由 knowledge-mindmap skill 生成</div>"
+            "</div><script>%s</script></body></html>" % (extra, JS))
 
 
 def render_outline(chs):
-    lines = ["# 汽车理论 · 知识点总纲", ""]
+    lines = ["# 知识体系 · 知识点总纲", ""]
     total = sum(1 for _ in all_points(chs))
     lines.append("> 覆盖 %d 章 / %d 个知识点。标记：必考 / 高频 / 中频。" % (len(chs), total))
     lines.append("")
@@ -236,7 +235,7 @@ def render_outline(chs):
 
 
 def render_freq(chs):
-    h = [head("汽车理论 · 考频知识点",
+    h = [head("知识体系 · 考频知识点",
               "按考频排序，可筛选 / 搜索。红=必考，橙=高频，蓝=中频。")]
     h.append('<div class="bar">')
     h.append('<button class="fbtn on" onclick="filterFreq(\'all\',this)">全部</button>')
@@ -275,7 +274,7 @@ def render_freq(chs):
 
 
 def render_mind(chs):
-    h = [head("汽车理论 · 思维导图", "点开节点逐层展开，全部展开后可作为背诵提纲。")]
+    h = [head("知识体系 · 思维导图", "点开节点逐层展开，全部展开后可作为背诵提纲。")]
     h.append('<div class="bar"><button onclick="document.querySelectorAll(\'details\').forEach(function(d){d.open=true})">全部展开</button>'
              '<button onclick="document.querySelectorAll(\'details\').forEach(function(d){d.open=false})">全部收起</button></div>')
 
@@ -300,7 +299,7 @@ def render_mind(chs):
 
 
 def render_recite(chs):
-    h = [head("汽车理论 · 背诵手册", "条目化速记：左侧提示，右侧内容。带公式的按公式原样背。")]
+    h = [head("知识体系 · 背诵手册", "条目化速记：左侧提示，右侧内容。带公式的按公式原样背。")]
     for c in chs:
         h.append("<h2>第%d章 %s</h2>" % (c["chapter"], c["title"]))
         for k, v in c.get("recite", []):
@@ -319,7 +318,7 @@ def render_recite(chs):
 
 
 def render_fill(chs):
-    h = [head("汽车理论 · 填空记忆卡", "点击卡片显示答案；先默写再看。")]
+    h = [head("知识体系 · 填空记忆卡", "点击卡片显示答案；先默写再看。")]
     h.append('<div class="bar"><button onclick="showAll(true)">全部显示</button>'
              '<button onclick="showAll(false)">全部隐藏</button></div>')
     n = 0
@@ -338,7 +337,7 @@ def render_fill(chs):
 
 def render_intuition(chs):
     """09 通俗精讲：一句话 → 生活类比 → 教材案例，按章连续阅读。"""
-    h = [head("汽车理论 · 通俗精讲",
+    h = [head("知识体系 · 通俗精讲",
               "把术语讲成人话：每个知识点先一句白话，再一个生活类比，最后把教材案例翻成日常说法。")]
     n = 0
     for c in chs:

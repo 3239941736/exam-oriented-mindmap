@@ -25,3 +25,19 @@ python verify.py     # 自检：两次运行逐字节一致 + 全部断言通过
 - `scenarios.sample.json`：每章 1 道应用场景题（标准答案 / 专业解析 / 通俗化理解）
 - 渲染时三者合并；自检会校验「题量是否与考频匹配」'
 
+## 脚本清单（v1.1.0）
+
+| 脚本 | 作用 | 关键参数 |
+|---|---|---|
+| `render.py` | 生成总纲 / 考频页 / 骨架图 / 背诵卡 / 填空卡 | `KB`、`OUT` |
+| `mindmap.py` | 生成主交付 `08_知识体系导图.html`（四层 + 插图 + 公式） | `KB`、`OUT` |
+| `study.py` | 生成复习计划与闭卷自测 | `KB`、`OUT` |
+| `verify.py` | 内容关卡（126 项示例断言） | — |
+| `questions.py` | 知识点基础题库（四题型） | `--kb` `--out` `--title` `--copy-to` |
+| `mindmap_pdf.py` | HTML → 打印版 → PDF → 多副本 | `--html` `--pdf` `--copy-to` `--edge` |
+| `knowledge_gate.py` | 总关卡 + 自证 | `--project` `--kb` `--deliver` `--review` `--selftest` |
+| `sync_outputs.py` | 多副本哈希同步 | `--src` `--dest` `--skip` |
+| `figures_mpl.py` | 按 JSON 规格生成 SVG 曲线 | `--spec` `--out` |
+| `img_cache.py` | 图片检查缓存 | `--need` `--record` `--stat` `--cache` |
+
+`kb_demo/` 是中性示例（1 章 3 知识点），用于跑通流程；`figures.demo.json` 是曲线图规格示例。
