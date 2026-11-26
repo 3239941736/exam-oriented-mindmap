@@ -67,13 +67,32 @@ def _as_chapters(obj):
     return list(obj)
 
 
-def build(kb_dir):
+def exam_counts(csv_path):
+    """可选：从「知识点-真题对应表」统计每个知识点的真题数（按真题编号去重）。"""
+    if not csv_path or not os.path.exists(csv_path):
+        return {}
+    seen = {}
+    for r in csv.DictReader(open(csv_path, encoding="utf-8-sig")):
+        k = (r.get("知识点ID") or "").strip()
+        num = (r.get("真题编号") or "").strip()
+        if k:
+            seen.setdefault(k, set()).add(num or str(len(seen.get(k, ()))))
+    return {k: len(v) for k, v in seen.items()}
+
+
+def build(kb_dir, csv_path=None):
     chs = []
     for p in sorted(glob.glob(os.path.join(kb_dir, "ch*.json"))):
         chs += _as_chapters(json.load(io.open(p, encoding="utf-8")))
     det_path = os.path.join(kb_dir, "detail.json")
     det = json.load(io.open(det_path, encoding="utf-8")) if os.path.exists(det_path) else {}
+    ecnt = exam_counts(csv_path)
     qs = []
+    def add(rec, p):
+        rec["freq"] = p.get("freq", "")
+        rec["n_exam"] = ecnt.get(p["id"], 0)
+        qs.append(rec)
+
     for c in chs:
         for sec in c.get("sections", []):
             for p in sec.get("points", []):
@@ -86,34 +105,34 @@ def build(kb_dir):
                              or bool(re.search(r"[两三四五](种|类|个|项|方面|指标|阶段|条|步)", title)))
                 if defe:
                     if is_action:
-                        qs.append({"chapter": c["chapter"], "id": p["id"], "type": "要点简答",
+                        add({"chapter": c["chapter"], "id": p["id"], "type": "要点简答",
                                    "q": "简述「%s」的基本思路与要点。" % name,
-                                   "a": defe, "tip": "先说清解决什么问题，再列关键步骤。"})
+                                   "a": defe, "tip": "先说清解决什么问题，再列关键步骤。"}, p)
                     else:
-                        qs.append({"chapter": c["chapter"], "id": p["id"], "type": "名词解释",
+                        add({"chapter": c["chapter"], "id": p["id"], "type": "名词解释",
                                    "q": "请解释「%s」的含义。" % name,
-                                   "a": defe, "tip": "先给定义，再补一句边界或作用。"})
+                                   "a": defe, "tip": "先给定义，再补一句边界或作用。"}, p)
                 fml = d.get("formula")
                 if fml:
-                    qs.append({"chapter": c["chapter"], "id": p["id"], "type": "公式默写",
+                    add({"chapter": c["chapter"], "id": p["id"], "type": "公式默写",
                                "q": "写出「%s」的计算式，并说明式中各符号的含义与单位。" % name,
                                "a": '公式：<span class="fm" data-tex="%s">%s</span>\n符号：%s'
                                     % (html.escape(norm(fml), quote=True), mathml(norm(fml)),
                                        sym_line(d.get("symbols")) or "（见资料符号表）"),
-                               "tip": "公式写对但符号单位漏写，通常扣一半分。"})
+                               "tip": "公式写对但符号单位漏写，通常扣一半分。"}, p)
                     continue
                 pit = norm(d.get("pitfall"))
                 if pit:
-                    qs.append({"chapter": c["chapter"], "id": p["id"], "type": "易错辨析",
+                    add({"chapter": c["chapter"], "id": p["id"], "type": "易错辨析",
                                "q": "针对「%s」，常见的错误理解是什么？正确的认识应当如何表述？" % name,
                                "a": "常见错误：%s\n正确表述：%s" % (pit, defe),
-                               "tip": "先指出错在哪，再用定义把正确说法说完整。"})
+                               "tip": "先指出错在哪，再用定义把正确说法说完整。"}, p)
                     continue
                 if not defe:
                     continue
-                qs.append({"chapter": c["chapter"], "id": p["id"], "type": "要点简答",
-                           "q": "简述「%s」的基本内容（作用、构成或性质）。" % name,
-                           "a": body or defe, "tip": "按「是什么—起什么作用—有哪些性质」三层作答。"})
+                add({"chapter": c["chapter"], "id": p["id"], "type": "要点简答",
+                     "q": "简述「%s」的基本内容（作用、构成或性质）。" % name,
+                     "a": body or defe, "tip": "按「是什么—起什么作用—有哪些性质」三层作答。"}, p)
     return qs
 
 
@@ -137,6 +156,12 @@ h2{font-size:18px;margin:26px 0 10px;padding-left:9px;border-left:4px solid #2f6
 .ans.open{display:block}
 .tip{color:#7f8899;font-size:12px;margin-top:4px}
 .foot{color:#5d6577;font-size:12px;margin-top:30px;border-top:1px solid #1e232d;padding-top:10px}
+.freq{display:inline-block;margin-left:8px;padding:1px 7px;border-radius:6px;font-size:11.5px;font-weight:600;white-space:nowrap}
+.freq.f1{background:#7f1d1d;color:#fecaca}
+.freq.f2{background:#7c2d12;color:#ffedd5}
+.freq.f3{background:#1e3a5f;color:#bfdbfe}
+.freq.f4{background:#1f2937;color:#d1d5db}
+.legend{color:#8b93a7;font-size:12.5px;margin:6px 0 10px;line-height:1.9}
 """
 
 JS = """
@@ -172,6 +197,10 @@ def render(qs, title):
          "<h1>%s · 知识点基础题（定义 / 作用 / 性质）</h1>" % title,
          '<div class="sub">依据知识库生成，共 %d 题。题型：名词解释、公式默写、易错辨析、要点简答。'
          '点击「查看参考答案」自测。</div>' % len(qs),
+         ('<div class="legend">考频：<span class="freq f1">必考</span> '
+          '<span class="freq f2">高频</span> <span class="freq f3">中频</span> ｜ '
+          '「N 题」= 该知识点真题数（按真题编号去重）</div>'
+          if any(q.get("freq") for q in qs) else ""),
          '<div class="bar" onclick="all(true)">展开全部答案</div> '
          '<div class="bar" onclick="all(false)">收起全部答案</div>']
     no = 0
@@ -179,12 +208,19 @@ def render(qs, title):
         h.append("<h2>第 %s 章 · %d 题</h2>" % (ch, len(by_ch[ch])))
         for q in by_ch[ch]:
             no += 1
+            freq = q.get("freq") or ""
+            ne = q.get("n_exam") or 0
+            ftag = ""
+            if freq:
+                cls = {"必考": "f1", "高频": "f2", "中频": "f3", "低频": "f4"}.get(freq, "f3")
+                ftag = '<span class="freq %s">%s%s</span>' % (
+                    cls, freq, ("·%d 题" % ne) if ne else "")
             h.append('<div class="q"><div class="qh"><span class="no">%03d</span>'
-                     '<span class="tp">%s</span><span class="tp">%s</span></div>'
+                     '<span class="tp">%s</span><span class="tp">%s</span>%s</div>'
                      '<div class="qt">%s</div>'
                      '<div class="bar" onclick="t(this)">查看参考答案</div>'
                      '<div class="ans">%s</div><div class="tip">%s</div></div>'
-                     % (no, q["type"], q["id"], q["q"], q["a"], q["tip"]))
+                     % (no, q["type"], q["id"], ftag, q["q"], q["a"], q["tip"]))
     h.append('<div class="foot">共 %d 题 ｜ 答案直接取自知识点定义，未改写</div>' % len(qs))
     h.append("</div><script>%s</script></body></html>" % JS)
     return "".join(h)
@@ -213,10 +249,12 @@ def main():
     ap.add_argument("--out", default=os.path.join(BASE, "输出"))
     ap.add_argument("--title", default="知识体系")
     ap.add_argument("--name", default="09_知识点基础题")
+    ap.add_argument("--counts", default=None,
+                    help="可选：知识点-真题对应 CSV（用于标注每知识点真题数）")
     ap.add_argument("--copy-to", action="append", default=[])
     a = ap.parse_args()
 
-    qs = build(a.kb)
+    qs = build(a.kb, a.counts)
     if not qs:
         raise SystemExit("没有生成题目，请检查 --kb 目录")
     os.makedirs(a.out, exist_ok=True)
