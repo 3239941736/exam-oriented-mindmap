@@ -16,7 +16,7 @@ python match.py      # 07 知识点↔真题（同上）
 python verify.py     # 自检：两次运行逐字节一致 + 全部断言通过
 ```
 
-'样例数据是汽车理论真实内容（7 章 79 知识点 + 43 道例题），可直接对照字段写法。
+样例数据是 `kb_demo/`（1 章 3 知识点，中性示例），可直接对照字段写法。
 
 ## 例题分层
 
@@ -39,5 +39,6 @@ python verify.py     # 自检：两次运行逐字节一致 + 全部断言通过
 | `sync_outputs.py` | 多副本哈希同步 | `--src` `--dest` `--skip` |
 | `figures_mpl.py` | 按 JSON 规格生成 SVG 曲线 | `--spec` `--out` |
 | `img_cache.py` | 图片检查缓存 | `--need` `--record` `--stat` `--cache` |
+| `decode_data.py` | 为每道题生成数据解读（参数表 + 专业写法解码） | `--kb` |
 
 `kb_demo/` 是中性示例（1 章 3 知识点），用于跑通流程；`figures.demo.json` 是曲线图规格示例。

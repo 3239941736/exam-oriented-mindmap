@@ -13,6 +13,7 @@
 依赖：latex2mathml（可选；缺失时退回纯文本）
 """
 import argparse
+import csv
 import glob
 import html
 import io
