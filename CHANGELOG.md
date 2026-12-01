@@ -3,7 +3,7 @@
 本项目遵循 [Semantic Versioning](https://semver.org/lang/zh-CN/) 与
 [Keep a Changelog](https://keepachangelog.com/zh-CN/1.0.0/) 约定。
 
-## [1.2.0] - 2026-12-01
+## [1.3.0] - 2026-12-01
 
 ### Added
 
@@ -15,6 +15,11 @@
 - **源笔误修正边界**：可改（量纲/标量矩阵/自比/与答案矛盾）与不可改（选项重复、双源冲突）的分界，
   并要求改后能用答案册反推自洽
 - **公式速查附录规范**：等价无穷小、麦克劳林、导数/积分表、Wallis、微分方程通解、线代结论
+
+### Notes
+
+- 本机 `D://skills//skills//knowledge-mindmap` 副本已存在 v1.2.0（学习科学底座 +
+  `references/learning-science.md`），与本仓库存在版本落差，待合并后再统一
 
 ### Fixed
 
