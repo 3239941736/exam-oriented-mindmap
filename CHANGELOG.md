@@ -3,6 +3,16 @@
 本项目遵循 [Semantic Versioning](https://semver.org/lang/zh-CN/) 与
 [Keep a Changelog](https://keepachangelog.com/zh-CN/1.0.0/) 约定。
 
+## [1.2.0] - 2026-11-28
+
+### Added
+
+- **学习科学底座** `references/learning-science.md`：十条有实验证据的原则 + 产物映射 + 交付核对表
+- 六条硬要求：自适应间隔（按正确率 ×1.8 / ×1.0 / 回退）、三级台阶（L1 完整样例 → L2 渐隐 → L3 独立）、
+  自我解释（「为什么这一步成立 / 公式何时失效」）、元认知校准（答前信心分 vs 实际）、
+  生成效应（定义前先写自己的理解）、合意困难（答案默认折叠、题干不给方法提示）
+- 「先测后学」顺序：自测 → 资料 → 小节测 → 交错卷；只读不测视为未完成
+
 ## [1.3.0] - 2026-12-01
 
 ### Added
@@ -18,8 +28,7 @@
 
 ### Notes
 
-- 本机 `D://skills//skills//knowledge-mindmap` 副本已存在 v1.2.0（学习科学底座 +
-  `references/learning-science.md`），与本仓库存在版本落差，待合并后再统一
+- v1.2.0 的学习科学底座已合并入本仓库（`references/learning-science.md`）
 
 ### Fixed
 
